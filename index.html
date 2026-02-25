@@ -1,35 +1,41 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SkyFetch Weather Dashboard</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyFetch Weather Dashboard</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <!-- Search Section -->
-        <div class="search">
-            <input type="text" id="cityInput" placeholder="Enter city name">
-            <button id="searchBtn">Search</button>
-        </div>
+  <header>
+    <h1>SkyFetch Weather Dashboard</h1>
+  </header>
 
-        <!-- Current Weather Display -->
-        <div id="weatherDisplay" class="weather-display"></div>
+  <main>
+    <!-- Search Section -->
+    <section id="search-section">
+      <input type="text" id="search-input" placeholder="Enter city name...">
+      <button id="search-btn">Search</button>
+    </section>
 
-        <!-- 5-Day Forecast Display -->
-        <div id="forecastDisplay" class="forecast-display"></div>
+    <!-- Recent Searches -->
+    <section id="recent-searches">
+      <h3>Recent Searches</h3>
+      <div id="recent-buttons"></div>
+      <button id="clear-history">Clear History</button>
+    </section>
 
-        <!-- Loading Spinner -->
-        <div id="loading" class="loading" style="display:none;">
-            <div class="spinner"></div>
-        </div>
+    <!-- Weather Display -->
+    <section id="weather-container"></section>
 
-        <!-- Error Message -->
-        <div id="error" class="error" style="display:none;"></div>
-    </div>
+    <!-- Forecast Display -->
+    <section id="forecast-container"></section>
+  </main>
 
-    <script src="app.js"></script>
+  <footer>
+    <p>SkyFetch &copy; 2026</p>
+  </footer>
+
+  <script src="app.js"></script>
 </body>
 </html>
