@@ -1,72 +1,113 @@
-const cityInput = document.getElementById("cityInput");
-const searchBtn = document.getElementById("searchBtn");
-const weatherDisplay = document.getElementById("weatherDisplay");
+// Replace with your OpenWeatherMap API key
+const API_KEY = "6858afcf3d8834f7ba82e983f7fbd60a";
 
-function showLoading() {
-    weatherDisplay.innerHTML = `
-        <div class="loading">
-            <div class="spinner"></div>
-            <p>Fetching weather data...</p>
-        </div>
-    `;
+// WeatherApp Constructor
+function WeatherApp() {
+    this.cityInput = document.getElementById("cityInput");
+    this.searchBtn = document.getElementById("searchBtn");
+    this.weatherDisplay = document.getElementById("weatherDisplay");
+    this.forecastDisplay = document.getElementById("forecastDisplay");
+    this.loading = document.getElementById("loading");
+    this.error = document.getElementById("error");
 }
 
-function showError(message) {
-    weatherDisplay.innerHTML = `
-        <div class="error">
-            <p>${message}</p>
-        </div>
-    `;
+// Init method
+WeatherApp.prototype.init = function() {
+    this.searchBtn.addEventListener("click", this.handleSearch.bind(this));
+    this.showWelcome();
 }
 
-function showWeather(data) {
-    weatherDisplay.innerHTML = `
-        <h2>${data.name}, ${data.sys.country}</h2>
-        <p><strong>Temperature:</strong> ${data.main.temp}°C</p>
-        <p><strong>Feels Like:</strong> ${data.main.feels_like}°C</p>
-        <p><strong>Weather:</strong> ${data.weather[0].description}</p>
-        <p><strong>Humidity:</strong> ${data.main.humidity}%</p>
-        <p><strong>Wind Speed:</strong> ${data.wind.speed} m/s</p>
-    `;
+// Show welcome message
+WeatherApp.prototype.showWelcome = function() {
+    this.weatherDisplay.innerHTML = `<h2>Welcome to SkyFetch Weather Dashboard!</h2>`;
+    this.forecastDisplay.innerHTML = "";
 }
 
-async function getWeather(city) {
-    const apiKey = "6858afcf3d8834f7ba82e983f7fbd60a";
-    const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
+// Show loading spinner
+WeatherApp.prototype.showLoading = function() {
+    this.loading.style.display = "block";
+    this.error.style.display = "none";
+}
 
+// Hide loading spinner
+WeatherApp.prototype.hideLoading = function() {
+    this.loading.style.display = "none";
+}
+
+// Show error
+WeatherApp.prototype.showError = function(message) {
+    this.error.style.display = "block";
+    this.error.textContent = message;
+    this.weatherDisplay.innerHTML = "";
+    this.forecastDisplay.innerHTML = "";
+}
+
+// Handle search
+WeatherApp.prototype.handleSearch = function() {
+    const city = this.cityInput.value.trim();
+    if (!city) return;
+    this.getWeather(city);
+}
+
+// Fetch current weather & forecast
+WeatherApp.prototype.getWeather = async function(city) {
+    this.showLoading();
     try {
-        searchBtn.disabled = true;
-        showLoading();
+        const currentWeatherURL = `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`;
+        const forecastURL = `https://api.openweathermap.org/data/2.5/forecast?q=${city}&units=metric&appid=${API_KEY}`;
 
-        const response = await axios.get(url);
-        const data = response.data;
+        const [weatherRes, forecastRes] = await Promise.all([
+            axios.get(currentWeatherURL),
+            axios.get(forecastURL)
+        ]);
 
-        showWeather(data);
-    } catch (error) {
-        if (error.response && error.response.status === 404) {
-            showError("City not found. Please enter a valid city name.");
-        } else {
-            showError("Something went wrong. Please try again.");
-        }
+        this.displayWeather(weatherRes.data);
+        const processedForecast = this.processForecastData(forecastRes.data.list);
+        this.displayForecast(processedForecast);
+
+    } catch (err) {
+        this.showError("City not found. Try again!");
     } finally {
-        searchBtn.disabled = false;
+        this.hideLoading();
     }
 }
 
-searchBtn.addEventListener("click", () => {
-    const city = cityInput.value.trim();
+// Display current weather
+WeatherApp.prototype.displayWeather = function(data) {
+    this.weatherDisplay.innerHTML = `
+        <h2>${data.name}, ${data.sys.country}</h2>
+        <img src="https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png" alt="${data.weather[0].description}">
+        <p>${data.weather[0].description}</p>
+        <p>Temp: ${data.main.temp}°C</p>
+        <p>Humidity: ${data.main.humidity}%</p>
+    `;
+}
 
-    if (city === "") {
-        showError("Please enter a city name.");
-        return;
-    }
+// Process forecast data to get one per day (noon)
+WeatherApp.prototype.processForecastData = function(list) {
+    const daily = list.filter(item => item.dt_txt.includes("12:00:00"));
+    return daily.slice(0, 5); // Only 5 days
+}
 
-    getWeather(city);
-    cityInput.value = "";
-});
+// Display forecast cards
+WeatherApp.prototype.displayForecast = function(forecast) {
+    this.forecastDisplay.innerHTML = "";
+    forecast.forEach(day => {
+        const date = new Date(day.dt_txt);
+        const dayName = date.toLocaleDateString("en-US", { weekday: "short" });
 
-cityInput.addEventListener("keypress", (event) => {
-    if (event.key === "Enter") {
-        searchBtn.click();
-    }
-});
+        const card = document.createElement("div");
+        card.className = "forecast-card";
+        card.innerHTML = `
+            <h3>${dayName}</h3>
+            <img src="https://openweathermap.org/img/wn/${day.weather[0].icon}@2x.png" alt="${day.weather[0].description}">
+            <p>${day.weather[0].description}</p>
+            <p>Temp: ${day.main.temp}°C</p>
+        `;
+        this.forecastDisplay.appendChild(card);
+    });
+}
+
+// Create instance
+const app = new WeatherApp();
+app.init();
